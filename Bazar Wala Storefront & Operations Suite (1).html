@@ -1,0 +1,970 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bazar Wala — Marketed by GenAlpha</title>
+  <style>
+    :root {
+      --navy: #131921;
+      --navy-2: #232f3e;
+      --amber: #febd69;
+      --amber-cta: #f08804;
+      --bg: #eaeded;
+      --card: #ffffff;
+      --text: #0f1111;
+      --muted: #565959;
+      --border: #d5d9d9;
+      --ok: #067d62;
+      --warn: #b12704;
+      --radius: 8px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+    a { color: #007185; text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    /* Top Bar */
+    .topbar {
+      background: var(--navy);
+      color: #fff;
+      padding: 10px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      position: sticky;
+      top: 0;
+      z-index: 40;
+    }
+    .brand-lockup { display: flex; flex-direction: column; line-height: 1.1; margin-right: 8px; }
+    .brand-lockup strong { font-size: 1.2rem; letter-spacing: 0.2px; }
+    .brand-lockup span { font-size: 0.72rem; color: var(--amber); }
+
+    .search-bar {
+      flex: 1 1 280px;
+      display: flex;
+      border-radius: 6px;
+      overflow: hidden;
+      background: #fff;
+    }
+    .search-bar select, .search-bar input {
+      border: 0;
+      padding: 9px 10px;
+      font-size: 0.92rem;
+      outline: none;
+    }
+    .search-bar select {
+      background: #f3f3f3;
+      color: var(--text);
+      border-right: 1px solid var(--border);
+      max-width: 195px;
+    }
+    .search-bar input { flex: 1; min-width: 120px; }
+    .search-bar button {
+      background: var(--amber);
+      border: 0;
+      padding: 0 16px;
+      font-weight: 700;
+      cursor: pointer;
+      color: var(--text);
+    }
+
+    .nav-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .btn {
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      padding: 7px 12px;
+      border-radius: 6px;
+      font-weight: 600;
+      cursor: pointer;
+      font-size: 0.88rem;
+    }
+    .btn-primary { background: var(--amber-cta); border-color: #d97706; color: #fff; }
+    .btn-navy { background: var(--navy-2); border-color: #37475a; color: #fff; }
+    .btn-sm { padding: 5px 9px; font-size: 0.8rem; }
+
+    .subbar {
+      background: var(--navy-2);
+      color: #fff;
+      padding: 8px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      font-size: 0.86rem;
+    }
+    .subbar input {
+      width: 96px;
+      padding: 4px 8px;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+    }
+
+    /* Category Pill Bar */
+    .cat-strip {
+      background: #fff;
+      border-bottom: 1px solid var(--border);
+      padding: 8px 16px;
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      white-space: nowrap;
+      scrollbar-width: thin;
+    }
+    .cat-pill {
+      border: 1px solid var(--border);
+      background: #f7fafa;
+      color: var(--text);
+      border-radius: 999px;
+      padding: 5px 12px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      flex: 0 0 auto;
+    }
+    .cat-pill:hover { border-color: var(--amber-cta); background: #fff8ed; }
+    .cat-pill.active {
+      background: var(--navy);
+      color: #fff;
+      border-color: var(--navy);
+    }
+
+    .container { max-width: 1280px; margin: 16px auto; padding: 0 14px; }
+    .banner {
+      display: none;
+      padding: 10px 14px;
+      border-radius: var(--radius);
+      margin-bottom: 14px;
+      font-weight: 600;
+      border: 1px solid transparent;
+    }
+    .banner.ok { display: block; background: #e6f4ea; color: var(--ok); border-color: #b7dfc4; }
+    .banner.err { display: block; background: #fce8e6; color: var(--warn); border-color: #f4c7c3; }
+
+    .catalog-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 0.9rem;
+    }
+
+    /* Catalog */
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(245px, 1fr));
+      gap: 14px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .badge {
+      display: inline-block;
+      font-size: 0.74rem;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: #eef2f6;
+      color: var(--navy-2);
+      font-weight: 600;
+    }
+    .price { font-size: 1.2rem; font-weight: 700; }
+    .muted { color: var(--muted); font-size: 0.84rem; }
+
+    /* Empty State */
+    .empty-state {
+      grid-column: 1 / -1;
+      background: #fff;
+      border: 1px dashed var(--border);
+      border-radius: var(--radius);
+      padding: 28px 18px;
+      text-align: center;
+    }
+
+    /* Drawer */
+    .drawer-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.5);
+      z-index: 60;
+      justify-content: flex-end;
+    }
+    .drawer-backdrop.open { display: flex; }
+    .drawer {
+      width: min(420px, 100%);
+      background: #fff;
+      height: 100%;
+      padding: 16px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    /* Operations Suite */
+    .suite {
+      margin-top: 28px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+    }
+    .tabs { display: flex; gap: 8px; flex-wrap: wrap; border-bottom: 1px solid var(--border); padding-bottom: 10px; margin-bottom: 14px; }
+    .tab.active { background: var(--navy); color: #fff; border-color: var(--navy); }
+    .panel { display: none; }
+    .panel.active { display: block; }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    label { display: flex; flex-direction: column; gap: 4px; font-size: 0.84rem; font-weight: 600; }
+    input, select, textarea {
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font: inherit;
+      background: #fff;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 0.86rem; margin-top: 10px; }
+    th, td { border: 1px solid var(--border); padding: 8px; text-align: left; }
+    th { background: #f5f7f8; }
+
+    footer {
+      margin-top: 28px;
+      background: var(--navy);
+      color: #ddd;
+      padding: 20px 16px;
+      text-align: center;
+      font-size: 0.86rem;
+    }
+    footer .links { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; margin-top: 8px; }
+    footer a { color: var(--amber); }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand-lockup">
+      <strong>Bazar Wala</strong>
+      <span>Marketed by GenAlpha</span>
+    </div>
+
+    <form class="search-bar" id="searchForm">
+      <select id="categoryFilter" aria-label="Category"></select>
+      <input id="searchInput" type="search" placeholder="Search 115+ categories on Bazar Wala..." />
+      <button type="submit">Search</button>
+    </form>
+
+    <nav class="nav-actions">
+      <button type="button" class="btn btn-navy" data-go="suite#seller">Seller KYC &amp; Launch</button>
+      <button type="button" class="btn btn-navy" data-go="suite#admin">Admin Ops</button>
+      <button type="button" class="btn btn-primary" id="openCartBtn">Cart (<span id="cartCount">0</span>)</button>
+    </nav>
+  </header>
+
+  <div class="subbar">
+    <span>Deliver to PIN:</span>
+    <input id="pinInput" value="834001" maxlength="6" pattern="\d{6}" aria-label="Delivery PIN" />
+    <button type="button" class="btn btn-sm" id="checkPinBtn">Check Serviceability</button>
+    <span id="pinStatus">Ready</span>
+    <span style="margin-left:auto;">Onboarding: <strong>₹0</strong> · Escrow Hold: <strong>7 Days</strong> · Min Floor: <strong>5.00%</strong></span>
+  </div>
+
+  <!-- Scrollable Category Pill Bar -->
+  <nav class="cat-strip" id="categoryStrip" aria-label="Browse Categories"></nav>
+
+  <main class="container">
+    <div id="banner" class="banner" role="status" aria-live="polite"></div>
+
+    <div class="catalog-meta">
+      <div id="catalogCount" class="muted"></div>
+      <button type="button" class="btn btn-sm" id="resetFiltersBtn">Reset Filters</button>
+    </div>
+
+    <section aria-label="Catalog">
+      <div class="grid" id="catalogGrid"></div>
+    </section>
+
+    <!-- Last Page Operations Suite -->
+    <section class="suite" id="suite" aria-label="Last Page Operations Suite">
+      <h2>Last Page Operations Suite</h2>
+      <p class="muted">Customer CRM, Seller Registration KYC (₹0 fee), Approval-Gated Launch, Grievance SLAs, Escrow Ledger, and Backup/Restore.</p>
+
+      <div class="tabs" role="tablist">
+        <button type="button" class="btn tab active" data-tab="customer">Customer &amp; Grievances</button>
+        <button type="button" class="btn tab" data-tab="seller">Seller KYC &amp; Launch</button>
+        <button type="button" class="btn tab" data-tab="admin">Admin, Escrow &amp; Backup</button>
+      </div>
+
+      <!-- Customer Tab -->
+      <div class="panel active" id="panel-customer">
+        <form id="crmForm" class="form-grid">
+          <label>Customer Name <input name="name" required /></label>
+          <label>Email <input name="email" type="email" required /></label>
+          <label>Phone <input name="phone" required /></label>
+          <label style="flex-direction:row;align-items:center;gap:8px;margin-top:20px;">
+            <input type="checkbox" name="dpdpConsent" required /> DPDP Marketing &amp; CRM Consent
+          </label>
+          <button type="submit" class="btn btn-primary" style="align-self:end;">Save CRM Profile</button>
+        </form>
+        <div id="crmList" class="muted"></div>
+
+        <hr style="margin:16px 0;border:0;border-top:1px solid var(--border);" />
+        <h3>Grievance Desk (48h Ack / 30d Resolution SLA)</h3>
+        <form id="grievanceForm" class="form-grid">
+          <label>Order / Ref ID <input name="orderId" placeholder="ORD-1001" required /></label>
+          <label>Issue Summary <input name="issue" placeholder="Damaged packaging or RTO query" required /></label>
+          <button type="submit" class="btn btn-navy" style="align-self:end;">Log Grievance</button>
+        </form>
+        <table>
+          <thead><tr><th>ID</th><th>Order</th><th>Issue</th><th>SLA Status</th></tr></thead>
+          <tbody id="grievanceBody"></tbody>
+        </table>
+      </div>
+
+      <!-- Seller Tab -->
+      <div class="panel" id="panel-seller">
+        <h3>Seller Registration KYC (Masked ID + GSTIN / Exemption)</h3>
+        <form id="kycForm" class="form-grid">
+          <label>Legal Name <input name="legalName" required /></label>
+          <label>PAN <input name="pan" maxlength="10" placeholder="ABCDE1234F" required /></label>
+          <label>Aadhaar Reference (12 digits; redacted after validation) <input name="aadhaarRaw" maxlength="12" pattern="\d{12}" placeholder="Enter 12 digits" required /></label>
+          <label>GSTIN <input name="gstin" maxlength="15" placeholder="20ABCDE1234F1Z5" /></label>
+          <label style="flex-direction:row;align-items:center;gap:8px;margin-top:20px;">
+            <input type="checkbox" name="gstExempt" /> GST Exempt Seller
+          </label>
+          <button type="submit" class="btn btn-primary" style="align-self:end;">Submit KYC</button>
+        </form>
+        <table>
+          <thead><tr><th>Seller</th><th>PAN</th><th>ID Status</th><th>GST Status</th><th>Stage</th></tr></thead>
+          <tbody id="sellerBody"></tbody>
+        </table>
+
+        <hr style="margin:16px 0;border:0;border-top:1px solid var(--border);" />
+        <h3>Product Launch Facility (Approval Gated)</h3>
+        <form id="launchForm" class="form-grid">
+          <label>Seller
+            <select name="sellerId" id="launchSellerSelect"></select>
+          </label>
+          <label>Product Title <input name="title" required /></label>
+          <label>Category
+            <select name="category" id="launchCategorySelect"></select>
+          </label>
+          <label>Price (₹) <input name="price" type="number" min="1" required /></label>
+          <label>Amazon Ref Rate (%) <input name="amazonRate" type="number" step="0.1" min="0" value="12" required /></label>
+          <button type="submit" class="btn btn-navy" style="align-self:end;">Submit for Approval</button>
+        </form>
+        <table>
+          <thead><tr><th>SKU</th><th>Category</th><th>Seller</th><th>Price</th><th>Referral %</th><th>Status</th></tr></thead>
+          <tbody id="launchBody"></tbody>
+        </table>
+      </div>
+
+      <!-- Admin Tab -->
+      <div class="panel" id="panel-admin">
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
+          <button type="button" class="btn btn-sm" id="exportJsonBtn">Export Backup JSON</button>
+          <label class="btn btn-sm" style="flex-direction:row;cursor:pointer;">
+            Import Backup JSON <input type="file" id="importJsonInput" accept="application/json" hidden />
+          </label>
+          <button type="button" class="btn btn-sm" id="runSelfCheckBtn">Run Link Self-Check</button>
+        </div>
+        <div id="selfCheckOutput" class="muted"></div>
+
+        <h3>RTO Auto-Pause PINs</h3>
+        <form id="rtoForm" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+          <input id="rtoPinInput" placeholder="6-digit PIN (e.g. 825336)" maxlength="6" pattern="\d{6}" required />
+          <button type="submit" class="btn btn-sm btn-navy">Toggle RTO Pause</button>
+        </form>
+        <div id="rtoList" class="muted"></div>
+
+        <h3>Escrow Route Ledger (7-Day Hold Preview)</h3>
+        <table>
+          <thead><tr><th>Transfer</th><th>Order</th><th>Gross (₹)</th><th>Hold State</th><th>Action</th></tr></thead>
+          <tbody id="escrowBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <!-- Slide-Over Cart -->
+  <div class="drawer-backdrop" id="cartDrawer" aria-hidden="true">
+    <aside class="drawer">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <h3 style="margin:0;">Your Cart</h3>
+        <button type="button" class="btn btn-sm" id="closeCartBtn">Close</button>
+      </div>
+      <div id="cartItems"></div>
+      <form id="couponForm" style="display:flex;gap:8px;">
+        <input id="couponInput" placeholder="Coupon (BAZAR10 or KIT20)" />
+        <button type="submit" class="btn btn-sm">Apply</button>
+      </form>
+      <div id="cartSummary"></div>
+      <button type="button" class="btn btn-primary" id="checkoutBtn">Place Escrow-Protected Order</button>
+    </aside>
+  </div>
+
+  <footer>
+    <div><strong>Bazar Wala</strong> — Marketed by GenAlpha · <code>bazarwalastore.com</code></div>
+    <div class="links">
+      <a href="https://www.indiapost.gov.in" target="_blank" rel="noopener noreferrer">India Post</a>
+      <a href="https://www.delhivery.com" target="_blank" rel="noopener noreferrer">Delhivery</a>
+      <a href="https://www.bluedart.com" target="_blank" rel="noopener noreferrer">BlueDart</a>
+      <a href="#suite" data-go="suite#customer">Grievance Desk</a>
+    </div>
+  </footer>
+
+  <script>
+    const STORAGE_KEY = "bazarwala_store_state_v2";
+    const GSTIN_REGEX = /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$/;
+    const COUPONS = {
+      BAZAR10: { pct: 10, scope: "all" },
+      KIT20: { pct: 20, scope: "Kitchen" }
+    };
+
+    // Single source of truth: 115+ categories synced across search, pill bar, and SKU launch
+    const CATEGORIES = [
+      // Trending & Discovery
+      "Trending Now", "Best Sellers", "New Arrivals", "Deal of the Day", "Festival Specials",
+      // Clothing — Ladies, Gents, Children
+      "Ladies Clothing", "Sarees", "Kurtis & Ethnic Wear", "Salwar Suits", "Lehengas",
+      "Ladies Western Wear", "Dresses & Gowns", "Tops & Tunics", "Jeans & Jeggings", "Winter Wear (Ladies)",
+      "Gents Clothing", "Mens Shirts", "Mens T-Shirts & Polos", "Mens Jeans & Trousers", "Mens Ethnic & Kurtas",
+      "Blazers & Suits", "Sportswear & Tracksuits", "Innerwear & Sleepwear", "Winter Wear (Gents)",
+      "Children Clothing", "Boys Wear", "Girls Wear", "Baby & Infant Wear", "School Uniforms",
+      // Watches & Clocks
+      "Ladies Watches", "Gents Watches", "Kids Watches", "Smartwatches", "Analog Watches",
+      "Digital Watches", "Couple Watch Sets", "Wall Clocks", "Table & Alarm Clocks", "Pendulum & Decor Clocks",
+      // Shoes & Footwear
+      "Ladies Shoes", "Gents Shoes", "Kids Shoes", "Running & Sports Shoes", "Formal Shoes",
+      "Casual Sneakers", "Sandals & Slippers", "Heels & Wedges", "Loafers & Mojris", "Ethnic Footwear",
+      // Gift Items & Celebrations
+      "Gift Items", "Personalized Gifts", "Birthday Gifts", "Wedding & Anniversary Gifts", "Corporate Gifts",
+      "Greeting Cards & Wraps", "Showpieces & Figurines", "Photo Frames", "Gift Hampers", "Soft Toys & Plush",
+      // Kitchen & Utensils
+      "Kitchen", "Utensils & Cookware", "Pressure Cookers", "Non-Stick Tawa & Pans", "Stainless Steel Sets",
+      "Dinner Sets", "Mixers & Grinders", "Gas Stoves & Chimneys", "Water Bottles & Flasks", "Storage Containers",
+      "Cutlery & Tools", "Lunch Boxes & Tiffins", "Small Kitchen Appliances",
+      // Home & Living
+      "Home & Living", "Home Decor", "Bedsheets & Quilts", "Curtains & Blinds", "Cushions & Covers",
+      "Furniture", "Lighting & Lamps", "Bathroom Accessories", "Cleaning Supplies", "Garden & Outdoor",
+      "Hardware & Tools",
+      // Electronics & Appliances
+      "Electronics", "Mobiles & Tablets", "Mobile Accessories", "Headphones & Earbuds", "Speakers & Audio",
+      "Laptops & Computers", "Projectors & TV", "Cameras & Tripods", "Power Banks & Chargers", "Home Appliances",
+      // Beauty, Jewelry & Bags
+      "Beauty & Personal Care", "Skincare", "Haircare", "Fragrances & Perfumes", "Makeup & Grooming",
+      "Fashion Jewelry", "Bangles & Bracelets", "Handbags & Purses", "Wallets & Belts", "Backpacks & Luggage",
+      // Toys, Books, Sports, Grocery, Auto, Pet, Spiritual
+      "Toys & Games", "Educational Toys", "Baby Care & Strollers", "Books & Stationery", "Office Supplies",
+      "Sports & Fitness", "Gym Equipment", "Grocery & Gourmet", "Dry Fruits & Snacks", "Tea, Coffee & Beverages",
+      "Automotive Accessories", "Car Care", "Helmet & Bike Gear", "Pet Supplies", "Pooja & Spiritual Items",
+      "Health & Wellness"
+    ];
+
+    const CATALOG = [
+      { id: "sku_1", title: "Foldable Squat Toilet Converter", category: "Home & Living", price: 1299, amazonRate: 12, sellerId: "seller_genalpha" },
+      { id: "sku_2", title: "750W High-RPM Mixer Grinder", category: "Mixers & Grinders", price: 3499, amazonRate: 10, sellerId: "seller_genalpha" },
+      { id: "sku_3", title: "True ANSI Pocket Projector", category: "Projectors & TV", price: 8999, amazonRate: 8, sellerId: "seller_genalpha" },
+      { id: "sku_4", title: "Rose Gold Analog Ladies Watch", category: "Ladies Watches", price: 1599, amazonRate: 14, sellerId: "seller_genalpha" },
+      { id: "sku_5", title: "Classic Chronograph Gents Watch", category: "Gents Watches", price: 2299, amazonRate: 14, sellerId: "seller_genalpha" },
+      { id: "sku_6", title: "Silent Sweep Antique Wall Clock", category: "Wall Clocks", price: 899, amazonRate: 12, sellerId: "seller_genalpha" },
+      { id: "sku_7", title: "Cotton Embroidered Kurti Set", category: "Kurtis & Ethnic Wear", price: 1199, amazonRate: 15, sellerId: "seller_genalpha" },
+      { id: "sku_8", title: "Pure Linen Mens Formal Shirt", category: "Mens Shirts", price: 1399, amazonRate: 15, sellerId: "seller_genalpha" },
+      { id: "sku_9", title: "Kids Festive Kurta Pyjama", category: "Children Clothing", price: 899, amazonRate: 14, sellerId: "seller_genalpha" },
+      { id: "sku_10", title: "Breathable Mesh Running Shoes", category: "Running & Sports Shoes", price: 1799, amazonRate: 14, sellerId: "seller_genalpha" },
+      { id: "sku_11", title: "32-Piece Stainless Steel Dinner Set", category: "Utensils & Cookware", price: 2799, amazonRate: 10, sellerId: "seller_genalpha" },
+      { id: "sku_12", title: "5L Tri-Ply Pressure Cooker", category: "Pressure Cookers", price: 2199, amazonRate: 10, sellerId: "seller_genalpha" },
+      { id: "sku_13", title: "Crystal Couple Gift Hamper", category: "Gift Items", price: 999, amazonRate: 16, sellerId: "seller_genalpha" },
+      { id: "sku_14", title: "Personalized LED Photo Frame", category: "Personalized Gifts", price: 749, amazonRate: 16, sellerId: "seller_genalpha" },
+      { id: "sku_15", title: "Wireless ANC Earbuds", category: "Headphones & Earbuds", price: 1499, amazonRate: 12, sellerId: "seller_genalpha" },
+      { id: "sku_16", title: "Structured Leather Handbag", category: "Handbags & Purses", price: 1899, amazonRate: 14, sellerId: "seller_genalpha" },
+      { id: "sku_17", title: "Non-Stick Granite Tawa 28cm", category: "Kitchen", price: 949, amazonRate: 10, sellerId: "seller_genalpha" },
+      { id: "sku_18", title: "Educational Building Blocks (120pc)", category: "Educational Toys", price: 699, amazonRate: 12, sellerId: "seller_genalpha" },
+      { id: "sku_19", title: "Brass Aarti Diya & Pooja Thali", category: "Pooja & Spiritual Items", price: 1099, amazonRate: 12, sellerId: "seller_genalpha" },
+      { id: "sku_20", title: "Digital Alarm Table Clock", category: "Table & Alarm Clocks", price: 549, amazonRate: 12, sellerId: "seller_genalpha" }
+    ];
+
+    const defaultState = () => ({
+      pin: "834001",
+      rtoPausedPins: ["825336"],
+      cart: [],
+      coupon: null,
+      crm: [],
+      grievances: [],
+      sellers: [
+        { id: "seller_genalpha", legalName: "GenAlpha Supplies", pan: "ABCDE1234F", idStatus: "[Verified & Redacted]", gstin: "20ABCDE1234F1Z5", gstExempt: false, stage: "Approved" }
+      ],
+      launches: [],
+      escrow: [
+        { transferId: "trf_demo_01", orderId: "ORD-1001", gross: 1299, state: "HOLD_7D" }
+      ]
+    });
+
+    let state = loadState();
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return defaultState();
+        const parsed = JSON.parse(raw);
+        const merged = { ...defaultState(), ...parsed };
+        if (Array.isArray(merged.sellers)) {
+          merged.sellers = merged.sellers.map(({ aadhaarRaw, ...rest }) => rest);
+        }
+        return merged;
+      } catch {
+        return defaultState();
+      }
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function showBanner(msg, type = "ok") {
+      const el = document.getElementById("banner");
+      el.textContent = msg;
+      el.className = `banner ${type}`;
+    }
+
+    function referralRate(amazonRatePct) {
+      return Math.max(5.0, 0.5 * Number(amazonRatePct || 0));
+    }
+
+    function populateCategoryControls() {
+      const filterSel = document.getElementById("categoryFilter");
+      filterSel.innerHTML = `<option value="all">All Categories (${CATEGORIES.length})</option>` +
+        CATEGORIES.map((c) => `<option value="${c}">${c}</option>`).join("");
+
+      const launchSel = document.getElementById("launchCategorySelect");
+      launchSel.innerHTML = CATEGORIES.map((c) => `<option value="${c}">${c}</option>`).join("");
+
+      renderCategoryStrip();
+    }
+
+    function renderCategoryStrip() {
+      const current = document.getElementById("categoryFilter").value || "all";
+      const strip = document.getElementById("categoryStrip");
+      strip.innerHTML = ["all", ...CATEGORIES].map((cat) => {
+        const label = cat === "all" ? `All (${CATEGORIES.length})` : cat;
+        const active = current === cat ? "active" : "";
+        return `<button type="button" class="cat-pill ${active}" data-cat="${cat}">${label}</button>`;
+      }).join("");
+
+      strip.querySelectorAll(".cat-pill").forEach((pill) => {
+        pill.addEventListener("click", () => {
+          document.getElementById("categoryFilter").value = pill.dataset.cat;
+          renderCategoryStrip();
+          renderCatalog();
+        });
+      });
+    }
+
+    function safeGo(target) {
+      const [sectionId, tabName] = String(target).split("#");
+      if (tabName) {
+        document.querySelectorAll(".tab").forEach((t) => t.classList.toggle("active", t.dataset.tab === tabName));
+        document.querySelectorAll(".panel").forEach((p) => p.classList.toggle("active", p.id === `panel-${tabName}`));
+      }
+      const el = document.getElementById(sectionId || "suite");
+      if (el) el.scrollIntoView({ behavior: "smooth" });
+    }
+
+    function renderAll() {
+      renderCategoryStrip();
+      renderCatalog();
+      renderCart();
+      renderPinStatus();
+      renderCrm();
+      renderGrievances();
+      renderSellers();
+      renderLaunches();
+      renderAdmin();
+    }
+
+    function renderCatalog() {
+      const q = document.getElementById("searchInput").value.trim().toLowerCase();
+      const cat = document.getElementById("categoryFilter").value;
+      const approvedIds = new Set(state.sellers.filter((s) => s.stage === "Approved").map((s) => s.id));
+      const approvedLaunches = state.launches.filter((l) => l.status === "Approved" && approvedIds.has(l.sellerId));
+      const items = [...CATALOG, ...approvedLaunches].filter((item) => {
+        const matchCat = cat === "all" || item.category === cat;
+        const matchQ = !q || item.title.toLowerCase().includes(q) || item.category.toLowerCase().includes(q);
+        return matchCat && matchQ;
+      });
+
+      document.getElementById("catalogCount").textContent =
+        `Showing ${items.length} product(s) · Category: ${cat === "all" ? "All" : cat}`;
+
+      const grid = document.getElementById("catalogGrid");
+      if (!items.length) {
+        grid.innerHTML = `
+          <div class="empty-state">
+            <h3 style="margin-top:0;">No products in "${cat === "all" ? q : cat}" yet</h3>
+            <p class="muted">Try resetting filters or launch a new SKU directly in this category.</p>
+            <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;">
+              <button type="button" class="btn btn-sm" onclick="resetCatalogFilters()">Reset Filters</button>
+              <button type="button" class="btn btn-primary btn-sm" onclick="launchInCategory('${cat === "all" ? CATEGORIES[0] : cat}')">Launch SKU Here</button>
+            </div>
+          </div>`;
+        return;
+      }
+
+      grid.innerHTML = items.map((item) => `
+        <article class="card">
+          <div>
+            <span class="badge">${item.category}</span>
+            <h3 style="margin:8px 0 4px;">${item.title}</h3>
+            <div class="muted">Referral floor: ${referralRate(item.amazonRate).toFixed(2)}%</div>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <span class="price">₹${Number(item.price).toLocaleString("en-IN")}</span>
+            <button type="button" class="btn btn-primary btn-sm" onclick="addToCart('${item.id}')">Add to Cart</button>
+          </div>
+        </article>
+      `).join("");
+    }
+
+    window.resetCatalogFilters = () => {
+      document.getElementById("categoryFilter").value = "all";
+      document.getElementById("searchInput").value = "";
+      renderCategoryStrip();
+      renderCatalog();
+    };
+
+    window.launchInCategory = (cat) => {
+      document.getElementById("launchCategorySelect").value = cat;
+      safeGo("suite#seller");
+    };
+
+    window.addToCart = (id) => {
+      const all = [...CATALOG, ...state.launches.filter((l) => l.status === "Approved")];
+      const item = all.find((x) => x.id === id);
+      if (!item) return;
+      const existing = state.cart.find((c) => c.id === id);
+      if (existing) existing.qty += 1;
+      else state.cart.push({ id: item.id, title: item.title, category: item.category, price: item.price, qty: 1 });
+      saveState();
+      renderCart();
+      showBanner(`Added "${item.title}" to cart.`);
+    };
+
+    function renderCart() {
+      const count = state.cart.reduce((sum, c) => sum + c.qty, 0);
+      document.getElementById("cartCount").textContent = String(count);
+      const wrap = document.getElementById("cartItems");
+      if (!state.cart.length) {
+        wrap.innerHTML = `<p class="muted">Cart is empty.</p>`;
+      } else {
+        wrap.innerHTML = state.cart.map((c) => `
+          <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border);">
+            <div><strong>${c.title}</strong><div class="muted">${c.category} · ₹${c.price} × ${c.qty}</div></div>
+            <div>₹${(c.price * c.qty).toLocaleString("en-IN")}</div>
+          </div>
+        `).join("");
+      }
+
+      const subtotal = state.cart.reduce((s, c) => s + c.price * c.qty, 0);
+      let discount = 0;
+      if (state.coupon && COUPONS[state.coupon]) {
+        const rule = COUPONS[state.coupon];
+        const eligible = rule.scope === "all"
+          ? subtotal
+          : state.cart.filter((c) => c.category === rule.scope).reduce((s, c) => s + c.price * c.qty, 0);
+        discount = Math.round((eligible * rule.pct) / 100);
+      }
+      document.getElementById("cartSummary").innerHTML = `
+        <div>Subtotal: <strong>₹${subtotal.toLocaleString("en-IN")}</strong></div>
+        <div>Coupon Discount: <strong>-₹${discount.toLocaleString("en-IN")}</strong></div>
+        <div>Total: <strong>₹${Math.max(0, subtotal - discount).toLocaleString("en-IN")}</strong></div>
+      `;
+    }
+
+    function renderPinStatus() {
+      const pin = state.pin;
+      document.getElementById("pinInput").value = pin;
+      const paused = state.rtoPausedPins.includes(pin);
+      const el = document.getElementById("pinStatus");
+      el.textContent = paused ? `RTO Auto-Paused for ${pin}` : `Serviceable (${pin})`;
+      el.style.color = paused ? "#fca5a5" : "#86efac";
+    }
+
+    function renderCrm() {
+      document.getElementById("crmList").textContent = state.crm.length
+        ? `Saved DPDP-consented profiles: ${state.crm.map((c) => `${c.name} (${c.email})`).join(", ")}`
+        : "No CRM profiles saved yet.";
+    }
+
+    function renderGrievances() {
+      document.getElementById("grievanceBody").innerHTML = state.grievances.map((g) => `
+        <tr><td>${g.id}</td><td>${g.orderId}</td><td>${g.issue}</td><td>${g.status}</td></tr>
+      `).join("") || `<tr><td colspan="4" class="muted">No grievances logged.</td></tr>`;
+    }
+
+    function renderSellers() {
+      document.getElementById("sellerBody").innerHTML = state.sellers.map((s) => `
+        <tr>
+          <td>${s.legalName}</td>
+          <td>${s.pan}</td>
+          <td>${s.idStatus || "[Redacted]"}</td>
+          <td>${s.gstExempt ? "GST Exempt" : s.gstin}</td>
+          <td>
+            ${s.stage}
+            ${s.stage !== "Approved" ? `<button type="button" class="btn btn-sm" onclick="approveSeller('${s.id}')">Approve</button>` : ""}
+          </td>
+        </tr>
+      `).join("");
+
+      const select = document.getElementById("launchSellerSelect");
+      select.innerHTML = state.sellers.map((s) => `<option value="${s.id}">${s.legalName} (${s.stage})</option>`).join("");
+    }
+
+    window.approveSeller = (id) => {
+      const s = state.sellers.find((x) => x.id === id);
+      if (!s) return;
+      s.stage = "Approved";
+      saveState();
+      renderSellers();
+      renderCatalog();
+      showBanner(`Approved seller ${s.legalName}.`);
+    };
+
+    function renderLaunches() {
+      document.getElementById("launchBody").innerHTML = state.launches.map((l) => `
+        <tr>
+          <td>${l.title}</td>
+          <td>${l.category}</td>
+          <td>${l.sellerId}</td>
+          <td>₹${l.price}</td>
+          <td>${referralRate(l.amazonRate).toFixed(2)}%</td>
+          <td>
+            ${l.status}
+            ${l.status === "Pending Approval" ? `<button type="button" class="btn btn-sm" onclick="approveLaunch('${l.id}')">Approve</button>` : ""}
+          </td>
+        </tr>
+      `).join("") || `<tr><td colspan="6" class="muted">No launch submissions yet.</td></tr>`;
+    }
+
+    window.approveLaunch = (id) => {
+      const l = state.launches.find((x) => x.id === id);
+      const seller = l && state.sellers.find((s) => s.id === l.sellerId);
+      if (!l || !seller || seller.stage !== "Approved") {
+        showBanner("Seller must be Approved before launching SKU.", "err");
+        return;
+      }
+      l.status = "Approved";
+      saveState();
+      renderLaunches();
+      renderCatalog();
+      showBanner(`Launched "${l.title}" to storefront.`);
+    };
+
+    function renderAdmin() {
+      document.getElementById("rtoList").textContent = `Paused PINs: ${state.rtoPausedPins.join(", ") || "None"}`;
+      document.getElementById("escrowBody").innerHTML = state.escrow.map((e) => `
+        <tr>
+          <td>${e.transferId}</td>
+          <td>${e.orderId}</td>
+          <td>₹${e.gross}</td>
+          <td>${e.state}</td>
+          <td>${e.state === "HOLD_7D" ? `<button type="button" class="btn btn-sm" onclick="clawbackEscrow('${e.transferId}')">Clawback</button>` : "—"}</td>
+        </tr>
+      `).join("");
+    }
+
+    window.clawbackEscrow = (transferId) => {
+      const row = state.escrow.find((x) => x.transferId === transferId);
+      if (!row) return;
+      row.state = "CLAWBACK_APPLIED";
+      saveState();
+      renderAdmin();
+      showBanner(`Clawback applied to ${transferId}.`);
+    };
+
+    /* Event Bindings */
+    document.querySelectorAll("[data-go]").forEach((el) => el.addEventListener("click", (e) => {
+      e.preventDefault();
+      safeGo(el.dataset.go);
+    }));
+    document.querySelectorAll(".tab").forEach((tab) => tab.addEventListener("click", () => safeGo(`suite#${tab.dataset.tab}`)));
+    document.getElementById("searchForm").addEventListener("submit", (e) => { e.preventDefault(); renderCatalog(); });
+    document.getElementById("categoryFilter").addEventListener("change", () => { renderCategoryStrip(); renderCatalog(); });
+    document.getElementById("resetFiltersBtn").addEventListener("click", () => window.resetCatalogFilters());
+
+    document.getElementById("checkPinBtn").addEventListener("click", () => {
+      const pin = document.getElementById("pinInput").value.trim();
+      if (!/^\d{6}$/.test(pin)) return showBanner("Enter a valid 6-digit PIN.", "err");
+      state.pin = pin;
+      saveState();
+      renderPinStatus();
+      showBanner(`Updated PIN check to ${pin}.`);
+    });
+
+    document.getElementById("openCartBtn").addEventListener("click", () => document.getElementById("cartDrawer").classList.add("open"));
+    document.getElementById("closeCartBtn").addEventListener("click", () => document.getElementById("cartDrawer").classList.remove("open"));
+
+    document.getElementById("couponForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const code = document.getElementById("couponInput").value.trim().toUpperCase();
+      if (!COUPONS[code]) return showBanner("Invalid coupon code.", "err");
+      state.coupon = code;
+      saveState();
+      renderCart();
+      showBanner(`Applied ${code} (${COUPONS[code].scope} scope).`);
+    });
+
+    document.getElementById("checkoutBtn").addEventListener("click", () => {
+      if (!state.cart.length) return showBanner("Add items before checking out.", "err");
+      const gross = state.cart.reduce((s, c) => s + c.price * c.qty, 0);
+      const orderId = `ORD-${Date.now().toString().slice(-4)}`;
+      state.escrow.unshift({ transferId: `trf_${Date.now().toString().slice(-5)}`, orderId, gross, state: "HOLD_7D" });
+      state.cart = [];
+      state.coupon = null;
+      saveState();
+      renderCart();
+      renderAdmin();
+      document.getElementById("cartDrawer").classList.remove("open");
+      showBanner(`Order ${orderId} placed under 7-day escrow hold.`);
+    });
+
+    document.getElementById("crmForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      if (!fd.get("dpdpConsent")) return showBanner("DPDP consent is required.", "err");
+      state.crm.push({ name: fd.get("name"), email: fd.get("email"), phone: fd.get("phone"), consentAt: new Date().toISOString() });
+      saveState();
+      renderCrm();
+      e.target.reset();
+      showBanner("CRM profile saved with DPDP consent.");
+    });
+
+    document.getElementById("grievanceForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      state.grievances.unshift({
+        id: `GRV-${Date.now().toString().slice(-4)}`,
+        orderId: fd.get("orderId"),
+        issue: fd.get("issue"),
+        status: "Ack <48h · SLA 30d"
+      });
+      saveState();
+      renderGrievances();
+      e.target.reset();
+      showBanner("Grievance logged under 48h/30d SLA.");
+    });
+
+    document.getElementById("kycForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const rawId = String(fd.get("aadhaarRaw") || "").replace(/\D/g, "");
+      const gstExempt = Boolean(fd.get("gstExempt"));
+      const gstin = String(fd.get("gstin") || "").trim().toUpperCase();
+      if (rawId.length !== 12) return showBanner("ID reference must be 12 digits.", "err");
+      if (!gstExempt && !GSTIN_REGEX.test(gstin)) return showBanner("Invalid GSTIN or tick GST Exempt.", "err");
+      state.sellers.push({
+        id: `seller_${Date.now().toString().slice(-4)}`,
+        legalName: fd.get("legalName"),
+        pan: String(fd.get("pan") || "").toUpperCase(),
+        idStatus: "[Verified & Redacted]",
+        gstin: gstExempt ? "" : gstin,
+        gstExempt,
+        stage: "Pending Admin"
+      });
+      saveState();
+      renderSellers();
+      e.target.reset();
+      showBanner("Seller KYC submitted (sensitive ID redacted and discarded).");
+    });
+
+    document.getElementById("launchForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      state.launches.push({
+        id: `sku_launch_${Date.now().toString().slice(-4)}`,
+        sellerId: fd.get("sellerId"),
+        title: fd.get("title"),
+        category: fd.get("category"),
+        price: Number(fd.get("price")),
+        amazonRate: Number(fd.get("amazonRate")),
+        status: "Pending Approval"
+      });
+      saveState();
+      renderLaunches();
+      e.target.reset();
+      showBanner("Product submitted for launch approval.");
+    });
+
+    document.getElementById("rtoForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const pin = document.getElementById("rtoPinInput").value.trim();
+      if (!/^\d{6}$/.test(pin)) return showBanner("Enter a 6-digit PIN.", "err");
+      if (state.rtoPausedPins.includes(pin)) state.rtoPausedPins = state.rtoPausedPins.filter((p) => p !== pin);
+      else state.rtoPausedPins.push(pin);
+      saveState();
+      renderPinStatus();
+      renderAdmin();
+      showBanner(`Toggled RTO pause for ${pin}.`);
+    });
+
+    document.getElementById("exportJsonBtn").addEventListener("click", () => {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "bazarwala-backup.json";
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    document.getElementById("importJsonInput").addEventListener("change", async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      try {
+        const next = JSON.parse(await file.text());
+        state = { ...defaultState(), ...next };
+        if (Array.isArray(state.sellers)) {
+          state.sellers = state.sellers.map(({ aadhaarRaw, ...rest }) => rest);
+        }
+        saveState();
+        renderAll();
+        showBanner("Backup restored.");
+      } catch {
+        showBanner("Invalid backup JSON.", "err");
+      }
+    });
+
+    document.getElementById("runSelfCheckBtn").addEventListener("click", () => {
+      const externalOk = [...document.querySelectorAll("footer a[target='_blank']")].every(
+        (a) => a.rel.includes("noopener") && a.rel.includes("noreferrer")
+      );
+      const tabsOk = document.querySelectorAll(".tab").length === 3 && document.querySelectorAll(".panel").length === 3;
+      const msg = `Self-Check: Categories=${CATEGORIES.length} · Tabs=${tabsOk ? "PASS" : "FAIL"} · ExternalLinks=${externalOk ? "PASS" : "FAIL"} · Floor=5.00%`;
+      document.getElementById("selfCheckOutput").textContent = msg;
+      showBanner(msg);
+    });
+
+    populateCategoryControls();
+    renderAll();
+  </script>
+</body>
+</html>
