@@ -1,0 +1,12 @@
+name = "bazarwalastorec"
+main = "src/index.js"
+compatibility_date = "2026-01-01"
+
+[assets]
+directory = "./Public"
+binding = "ASSETS"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "bazarwala_db"
+database_id = "b4663fe2-70b3-47b5-9198-a0ce2a04bbe8"
