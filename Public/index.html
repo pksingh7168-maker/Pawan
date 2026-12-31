@@ -966,5 +966,69 @@
     populateCategoryControls();
     renderAll();
   </script>
+   <div id="bw-login-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:9999;align-items:center;justify-content:center;padding:16px">
+  <div style="background:#fff;color:#111;max-width:380px;width:100%;border-radius:12px;padding:20px;font-family:system-ui,sans-serif">
+    <h3 style="margin:0 0 8px">Customer Login / Guest Checkout</h3>
+    <p style="margin:0 0 12px;font-size:14px;color:#444">Enter mobile or email for OTP, or continue as guest at checkout.</p>
+    <input id="bw-otp-contact" type="text" placeholder="Mobile number or email" style="width:100%;padding:10px;border:1px solid #ccc;border-radius:8px;margin-bottom:10px;box-sizing:border-box">
+    <div style="display:flex;gap:8px">
+      <button id="bw-send-otp" type="button" style="flex:1;padding:10px;background:#f97316;color:#fff;border:0;border-radius:8px;font-weight:600">Send OTP</button>
+      <button id="bw-close-login" type="button" style="padding:10px 14px;background:#e5e7eb;color:#111;border:0;border-radius:8px">Close</button>
+    </div>
+    <div id="bw-otp-status" style="margin-top:10px;font-size:13px;color:#0f766e"></div>
+    <hr style="margin:14px 0;border:0;border-top:1px solid #e5e7eb">
+    <label style="display:block;font-size:13px;font-weight:600;margin-bottom:6px">Preferred Gateway (Cart Checkout)</label>
+    <select id="bw-gateway-select" style="width:100%;padding:9px;border:1px solid #ccc;border-radius:8px;margin-bottom:10px;background:#fff;color:#111">
+      <option value="razorpay">Razorpay (UPI Intent / Cards)</option>
+      <option value="cashfree">Cashfree (UPI Intent / Cards)</option>
+    </select>
+    <button id="bw-test-order" type="button" style="width:100%;padding:9px;background:#111827;color:#fff;border:0;border-radius:8px;font-size:13px;font-weight:600">Create Test Order in D1</button>
+    <div id="bw-order-status" style="margin-top:8px;font-size:12px;color:#374151"></div>
+  </div>
+</div>
+<script>
+(function () {
+  const modal = document.getElementById("bw-login-modal");
+  const statusEl = document.getElementById("bw-otp-status");
+  const contactEl = document.getElementById("bw-otp-contact");
+  const gatewayEl = document.getElementById("bw-gateway-select");
+  const orderStatusEl = document.getElementById("bw-order-status");
+  const openLoginModal = () => { if (modal) modal.style.display = "flex"; };
+  document.getElementById("bw-close-login")?.addEventListener("click", () => { modal.style.display = "none"; });
+  document.getElementById("bw-send-otp")?.addEventListener("click", async () => {
+    const contact = (contactEl?.value || "").trim();
+    if (!contact) return (statusEl.textContent = "Enter mobile or email first.");
+    statusEl.textContent = "Sending...";
+    const res = await fetch("/api/auth/request-otp", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ contact }) });
+    const data = await res.json().catch(() => ({}));
+    statusEl.textContent = data.message || data.error || "Check status.";
+  });
+  window.bwCreateOrder = async (gateway, items, amountPaise, customer) => {
+    const res = await fetch("/api/checkout/create-order", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ gateway, items, amount_paise: amountPaise, customer }) });
+    return res.json();
+  };
+  document.getElementById("bw-test-order")?.addEventListener("click", async () => {
+    const gateway = gatewayEl?.value || "razorpay";
+    orderStatusEl.textContent = "Creating order...";
+    const data = await window.bwCreateOrder(gateway, [{ sku: "TEST-SKU", qty: 1 }], 129900, { contact: (contactEl?.value || "").trim() || "guest" });
+    orderStatusEl.textContent = data.ok ? `Order ${data.order_id} created (${data.gateway})` : (data.error || "Order failed");
+  });
+  const header = document.querySelector("header") || document.body.firstElementChild;
+  if (header && !document.getElementById("bw-login-btn")) {
+    const btn = document.createElement("button");
+    btn.id = "bw-login-btn"; btn.type = "button"; btn.textContent = "Login";
+    btn.style.cssText = "margin:6px;padding:8px 14px;border-radius:8px;border:1px solid #f97316;background:#fff;color:#f97316;font-weight:600";
+    btn.addEventListener("click", openLoginModal); header.appendChild(btn);
+  }
+  document.addEventListener("submit", (e) => {
+    const input = e.target?.querySelector?.('input[type="search"], input[type="text"]');
+    const q = (input?.value || "").trim().toLowerCase();
+    if (["login", "account", "signin", "sign in", "otp"].includes(q)) { e.preventDefault(); openLoginModal(); }
+  }, true);
+})();
+</script>
+</body>
+</html>
+
 </body>
 </html>
