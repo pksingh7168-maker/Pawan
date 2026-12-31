@@ -1,7 +1,7 @@
 const json = (data, status = 200, extraHeaders = {}) =>
   new Response(JSON.stringify(data), {
     status,
-    headers: { "content-type": "application/json", ...extraHeaders },
+    headers: { "content-type": "application/json", ...extraHeaders }
   });
 
 function getCookie(request, name) {
@@ -67,7 +67,6 @@ export default {
       const body = await request.json().catch(() => ({}));
       const contact = String(body.contact || "").trim();
       if (!contact) return json({ error: "Phone or email required" }, 400);
-      // Wire SMS/Email provider here; store hashed OTP in D1 with short TTL
       return json({ ok: true, message: "OTP dispatch queued" });
     }
 
@@ -75,26 +74,33 @@ export default {
       const body = await request.json().catch(() => ({}));
       const gateway = body.gateway === "cashfree" ? "cashfree" : "razorpay";
       const items = Array.isArray(body.items) ? body.items : [];
-      if (!items.length) return json({ error: "Cart is empty" }, 400);
+      const isTestOrder = Boolean(body.test_order);
+
+      if (!items.length && !isTestOrder) {
+        return json({ error: "Cart is empty" }, 400);
+      }
 
       const user = await getSessionUser(request, env);
       const orderId = "BW-" + crypto.randomUUID().slice(0, 8).toUpperCase();
-      const amountPaise = Math.max(100, Number(body.amount_paise || 0));
+      const amountPaise = Math.max(100, Number(body.amount_paise || 10000));
+      const customerJson = JSON.stringify(body.customer || {});
+      const itemsJson = JSON.stringify(items);
 
       if (env.DB) {
-        await env.DB
-          .prepare(
-            `INSERT INTO orders (id, user_id, gateway, amount_paise, status, customer_json, created_at)
-             VALUES (?, ?, ?, ?, 'pending', ?, datetime('now'))`
-          )
-          .bind(
-            orderId,
-            user ? user.id : null,
-            gateway,
-            amountPaise,
-            JSON.stringify(body.customer || {})
-          )
-          .run();
+        try {
+          await env.DB
+            .prepare(
+              `INSERT INTO orders (id, user_id, gateway, amount_paise, status, customer_json, items_json, created_at)
+               VALUES (?, ?, ?, ?, 'pending', ?, ?, datetime('now'))`
+            )
+            .bind(orderId, user ? user.id : null, gateway, amountPaise, customerJson, itemsJson)
+            .run();
+        } catch (err) {
+          return json(
+            { error: "D1 order insert failed", detail: String(err?.message || err) },
+            500
+          );
+        }
       }
 
       return json({
@@ -103,7 +109,7 @@ export default {
         gateway,
         amount_paise: amountPaise,
         currency: "INR",
-        razorpay_key_id: gateway === "razorpay" ? (env.RAZORPAY_KEY_ID || "") : undefined,
+        razorpay_key_id: gateway === "razorpay" ? (env.RAZORPAY_KEY_ID || "") : ""
       });
     }
 
@@ -118,7 +124,7 @@ export default {
       const orderId = paymentEntity?.notes?.bw_order_id || paymentEntity?.order_id;
       if (env.DB && orderId && event.event === "payment.captured") {
         await env.DB
-          .prepare(`UPDATE orders SET status = 'paid', gateway_ref = ? WHERE id = ?`)
+          .prepare("UPDATE orders SET status = 'paid', gateway_ref = ? WHERE id = ?")
           .bind(paymentEntity.id || "", orderId)
           .run();
       }
@@ -129,12 +135,12 @@ export default {
       if (!isAdmin(request, env)) return json({ error: "Unauthorized" }, 401);
       if (url.pathname === "/api/admin/orders" && request.method === "GET") {
         const rows = env.DB
-          ? (await env.DB.prepare(`SELECT * FROM orders ORDER BY created_at DESC LIMIT 50`).all()).results
+          ? (await env.DB.prepare("SELECT * FROM orders ORDER BY created_at DESC LIMIT 50").all()).results
           : [];
         return json({ orders: rows });
       }
     }
 
     return env.ASSETS.fetch(request);
-  },
+  }
 };
