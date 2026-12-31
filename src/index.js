@@ -128,3 +128,34 @@ export default {
         razorpay_key_id: gateway === "razorpay" ? (env.RAZORPAY_KEY_ID || "") : ""
       });
     }
+    if (url.pathname === "/api/webhooks/razorpay" && request.method === "POST") {
+      const rawBody = await request.text();
+      const sig = request.headers.get("x-razorpay-signature") || "";
+      const valid = await verifyRazorpaySignature(rawBody, sig, env.RAZORPAY_WEBHOOK_SECRET);
+      if (!valid) return json({ error: "Invalid signature" }, 401);
+
+      const event = JSON.parse(rawBody || "{}");
+      const paymentEntity = event?.payload?.payment?.entity || {};
+      const orderId = paymentEntity?.notes?.bw_order_id || paymentEntity?.order_id;
+      if (env.DB && orderId && event.event === "payment.captured") {
+        await env.DB
+          .prepare("UPDATE orders SET payment_status = 'paid', order_status = 'confirmed' WHERE order_no = ?")
+          .bind(orderId)
+          .run();
+      }
+      return json({ received: true });
+    }
+
+    if (url.pathname.startsWith("/api/admin/")) {
+      if (!isAdmin(request, env)) return json({ error: "Unauthorized" }, 401);
+      if (url.pathname === "/api/admin/orders" && request.method === "GET") {
+        const rows = env.DB
+          ? (await env.DB.prepare("SELECT * FROM orders ORDER BY id DESC LIMIT 50").all()).results
+          : [];
+        return json({ orders: rows });
+      }
+    }
+
+    return env.ASSETS.fetch(request);
+  }
+};
