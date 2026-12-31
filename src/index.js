@@ -70,7 +70,7 @@ export default {
       return json({ ok: true, message: "OTP dispatch queued" });
     }
 
-    if (url.pathname === "/api/checkout/create-order" && request.method === "POST") {
+        if (url.pathname === "/api/checkout/create-order" && request.method === "POST") {
       const body = await request.json().catch(() => ({}));
       const gateway = body.gateway === "cashfree" ? "cashfree" : "razorpay";
       const items = Array.isArray(body.items) ? body.items : [];
@@ -80,20 +80,36 @@ export default {
         return json({ error: "Cart is empty" }, 400);
       }
 
-      const user = await getSessionUser(request, env);
-      const orderId = "BW-" + crypto.randomUUID().slice(0, 8).toUpperCase();
+      const orderNo = "BW-" + crypto.randomUUID().slice(0, 8).toUpperCase();
       const amountPaise = Math.max(100, Number(body.amount_paise || 10000));
-      const customerJson = JSON.stringify(body.customer || {});
-      const itemsJson = JSON.stringify(items);
+      const totalRupees = Number((amountPaise / 100).toFixed(2));
+      const customer = body.customer && typeof body.customer === "object" ? body.customer : {};
+      const customerName = String(customer.name || "Test Customer").trim();
+      const phone = String(customer.phone || "0000000000").trim();
+      const address = String(customer.address || "Test Address").trim();
+      const city = String(customer.city || "Ranchi").trim();
+      const pincode = String(customer.pincode || "834001").trim();
 
       if (env.DB) {
         try {
           await env.DB
             .prepare(
-              `INSERT INTO orders (id, user_id, gateway, amount_paise, status, customer_json, items_json, created_at)
-               VALUES (?, ?, ?, ?, 'pending', ?, ?, datetime('now'))`
+              `INSERT INTO orders (
+                 order_no, customer_name, phone, address, city, pincode,
+                 total, payment_status, order_status, created_at
+               ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))`
             )
-            .bind(orderId, user ? user.id : null, gateway, amountPaise, customerJson, itemsJson)
+            .bind(
+              orderNo,
+              customerName,
+              phone,
+              address,
+              city,
+              pincode,
+              totalRupees,
+              `pending_${gateway}`,
+              "pending"
+            )
             .run();
         } catch (err) {
           return json(
@@ -105,42 +121,10 @@ export default {
 
       return json({
         ok: true,
-        order_id: orderId,
+        order_id: orderNo,
         gateway,
         amount_paise: amountPaise,
         currency: "INR",
         razorpay_key_id: gateway === "razorpay" ? (env.RAZORPAY_KEY_ID || "") : ""
       });
     }
-
-    if (url.pathname === "/api/webhooks/razorpay" && request.method === "POST") {
-      const rawBody = await request.text();
-      const sig = request.headers.get("x-razorpay-signature") || "";
-      const valid = await verifyRazorpaySignature(rawBody, sig, env.RAZORPAY_WEBHOOK_SECRET);
-      if (!valid) return json({ error: "Invalid signature" }, 401);
-
-      const event = JSON.parse(rawBody || "{}");
-      const paymentEntity = event?.payload?.payment?.entity || {};
-      const orderId = paymentEntity?.notes?.bw_order_id || paymentEntity?.order_id;
-      if (env.DB && orderId && event.event === "payment.captured") {
-        await env.DB
-          .prepare("UPDATE orders SET status = 'paid', gateway_ref = ? WHERE id = ?")
-          .bind(paymentEntity.id || "", orderId)
-          .run();
-      }
-      return json({ received: true });
-    }
-
-    if (url.pathname.startsWith("/api/admin/")) {
-      if (!isAdmin(request, env)) return json({ error: "Unauthorized" }, 401);
-      if (url.pathname === "/api/admin/orders" && request.method === "GET") {
-        const rows = env.DB
-          ? (await env.DB.prepare("SELECT * FROM orders ORDER BY created_at DESC LIMIT 50").all()).results
-          : [];
-        return json({ orders: rows });
-      }
-    }
-
-    return env.ASSETS.fetch(request);
-  }
-};
