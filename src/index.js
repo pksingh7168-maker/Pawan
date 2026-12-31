@@ -155,6 +155,85 @@ export default {
         return json({ orders: rows });
       }
     }
+    if (url.pathname === "/api/coupons/validate" && request.method === "POST") {
+      const body = await request.json().catch(() => ({}));
+      const code = String(body.code || "").trim().toUpperCase();
+      const subtotal = Math.max(0, Number(body.subtotal || 0));
+      if (!code) return json({ error: "Coupon code required" }, 400);
+      if (!env.DB) return json({ error: "Database unavailable" }, 500);
+
+      const c = await env.DB
+        .prepare(
+          `SELECT code, discount_type, discount_value, min_order, active
+           FROM coupons WHERE UPPER(code) = ?`
+        )
+        .bind(code)
+        .first();
+
+      if (!c || !c.active) return json({ valid: false, error: "Invalid or inactive coupon" }, 404);
+
+      const minOrder = Number(c.min_order || 0);
+      if (subtotal < minOrder) {
+        return json({ valid: false, error: `Minimum order ₹${minOrder}` }, 400);
+      }
+
+      const isPercent = String(c.discount_type || "").toLowerCase() === "percent";
+      const discount = isPercent
+        ? Math.min(subtotal, Number(((subtotal * Number(c.discount_value)) / 100).toFixed(2)))
+        : Math.min(subtotal, Number(c.discount_value));
+
+      return json({
+        valid: true,
+        code: c.code,
+        discount,
+        final_total: Math.max(0, Number((subtotal - discount).toFixed(2)))
+      });
+    }
+
+    if (url.pathname === "/api/admin/coupons" && request.method === "GET") {
+      if (!isAdmin(request, env)) return json({ error: "Unauthorized" }, 401);
+      const rows = env.DB
+        ? (await env.DB.prepare("SELECT * FROM coupons ORDER BY id DESC").all()).results
+        : [];
+      return json({ coupons: rows });
+    }
+
+    if (url.pathname === "/api/admin/coupons" && request.method === "POST") {
+      if (!isAdmin(request, env)) return json({ error: "Unauthorized" }, 401);
+      const body = await request.json().catch(() => ({}));
+      const code = String(body.code || "").trim().toUpperCase();
+      const type = body.discount_type === "flat" ? "flat" : "percent";
+      const value = Math.max(1, Number(body.discount_value || 10));
+      const minOrder = Math.max(0, Number(body.min_order ?? body.min_order_total ?? 0));
+      const active = body.active === 0 ? 0 : 1;
+      if (!code) return json({ error: "Coupon code required" }, 400);
+
+      const existing = await env.DB
+        .prepare("SELECT id FROM coupons WHERE UPPER(code) = ?")
+        .bind(code)
+        .first();
+
+      if (existing) {
+        await env.DB
+          .prepare(
+            `UPDATE coupons
+             SET discount_type = ?, discount_value = ?, min_order = ?, active = ?
+             WHERE id = ?`
+          )
+          .bind(type, value, minOrder, active, existing.id)
+          .run();
+      } else {
+        await env.DB
+          .prepare(
+            `INSERT INTO coupons (code, discount_type, discount_value, min_order, active)
+             VALUES (?, ?, ?, ?, ?)`
+          )
+          .bind(code, type, value, minOrder, active)
+          .run();
+      }
+
+      return json({ ok: true, code });
+    }
 
     return env.ASSETS.fetch(request);
   }
