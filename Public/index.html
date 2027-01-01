@@ -1013,79 +1013,113 @@ section[id] {
   const contactEl = document.getElementById("bw-otp-contact");
   const gatewayEl = document.getElementById("bw-gateway-select");
   const orderStatusEl = document.getElementById("bw-order-status");
-  const openLoginModal = () => { if (modal) modal.style.display = "flex"; };
+
+  const openLoginModal = () => {
+    if (modal) modal.style.display = "flex";
+  };
   window.openLoginModal = openLoginModal;
-  
-  document.getElementById("bw-close-login")?.addEventListener("click", () => { modal.style.display = "none"; });
-  document.getElementById("bw-send-otp")?.addEventListener("click", async (e) => {
-  const btn = e.currentTarget;
-  const contact = (contactEl?.value || "").trim();
-  if (!contact) { statusEl.textContent = "Enter mobile or email first."; return; }
-  btn.disabled = true;
-  statusEl.textContent = "Sending...";
+
+  const setOtpStatus = (msg) => {
+    if (statusEl) statusEl.textContent = msg;
+  };
+  const setOrderStatus = (msg) => {
+    if (orderStatusEl) orderStatusEl.textContent = msg;
+  };
+
   try {
-    const res = await fetch("/api/auth/request-otp", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "Idempotency-Key": `otp_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`
-      },
-      body: JSON.stringify({ contact })
+    document.getElementById("bw-close-login")?.addEventListener("click", () => {
+      if (modal) modal.style.display = "none";
     });
-    const data = await res.json().catch(() => ({}));
-    statusEl.textContent = data.message || data.error || "Check status.";
-  } finally {
-    btn.disabled = false;
-  }
-});
 
-window.bwCreateOrder = async (gateway, items, amountPaise, customer) => {
-  const res = await fetch("/api/checkout/create-order", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      "Idempotency-Key": `ord_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`
-    },
-    body: JSON.stringify({ gateway, items, amountPaise, customer })
-  });
-  return res.json();
-};
+    document.getElementById("bw-send-otp")?.addEventListener("click", async (e) => {
+      const btn = e.currentTarget;
+      const contact = (contactEl?.value || "").trim();
+      if (!contact) {
+        setOtpStatus("Enter mobile or email first.");
+        return;
+      }
+      btn.disabled = true;
+      setOtpStatus("Sending...");
+      try {
+        const res = await fetch("/api/auth/request-otp", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Idempotency-Key": "otp_" + Date.now() + "_" + Math.random().toString(36).slice(2, 8)
+          },
+          body: JSON.stringify({ contact })
+        });
+        const data = await res.json().catch(() => ({}));
+        setOtpStatus(res.status + ": " + (data.message || data.error || "No message"));
+      } catch (err) {
+        setOtpStatus("Network error: " + (err && err.message ? err.message : err));
+      } finally {
+        btn.disabled = false;
+      }
+    });
 
-document.getElementById("bw-test-order")?.addEventListener("click", async (e) => {
-  const btn = e.currentTarget;
-  btn.disabled = true;
-  const gateway = gatewayEl?.value || "razorpay";
-  orderStatusEl.textContent = "Creating order...";
-  try {
-    const data = await window.bwCreateOrder(
-      gateway,
-      [{ sku: "TEST-SKU", qty: 1 }],
-      129900,
-      { contact: (contactEl?.value || "").trim() }
-    );
-    orderStatusEl.textContent = data.ok
-      ? `Order ${data.order_id} created (${data.gateway})`
-      : (data.error || "Order failed");
-  } finally {
-    btn.disabled = false;
-  }
-const hdr = (typeof header !== "undefined" && header) || document.querySelector(".topbar, header");
-if (hdr && !document.getElementById("bw-login-btn")) {
-  const btn = document.createElement("button");
-  btn.id = "bw-login-btn";
-  btn.type = "button";
-  btn.textContent = "Customer Sign-In";
-  btn.style.cssText = "margin:0 6px;padding:6px 14px;border-radius:6px;border:1px solid #f57316;background:#fff;color:#f57316;cursor:pointer";
-  btn.addEventListener("click", openLoginModal);
-  hdr.appendChild(btn);
+    window.bwCreateOrder = async (gateway, items, amountPaise, customer) => {
+      const res = await fetch("/api/checkout/create-order", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Idempotency-Key": "ord_" + Date.now() + "_" + Math.random().toString(36).slice(2, 8)
+        },
+        body: JSON.stringify({ gateway, items, amountPaise, customer })
+      });
+      const data = await res.json().catch(() => ({}));
+      return { status: res.status, data };
+    };
 
+    document.getElementById("bw-test-order")?.addEventListener("click", async (e) => {
+      const btn = e.currentTarget;
+      const gateway = gatewayEl?.value || "razorpay";
+      btn.disabled = true;
+      setOrderStatus("Creating order...");
+      try {
+        const out = await window.bwCreateOrder(
+          gateway,
+          [{ sku: "TEST-SKU", qty: 1 }],
+          129900,
+          { contact: (contactEl?.value || "").trim() }
+        );
+        const data = out.data || {};
+        setOrderStatus(
+          data.ok
+            ? out.status + ": Order " + data.order_id + " created (" + data.gateway + ")"
+            : out.status + ": " + (data.error || "Order failed")
+        );
+      } catch (err) {
+        setOrderStatus("Network error: " + (err && err.message ? err.message : err));
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    const hdr = document.querySelector(".nav-actions") || document.querySelector("header");
+    if (hdr && !document.getElementById("bw-login-btn")) {
+      const btn = document.createElement("button");
+      btn.id = "bw-login-btn";
+      btn.type = "button";
+      btn.textContent = "Customer Sign-In";
+      btn.addEventListener("click", openLoginModal);
+      hdr.appendChild(btn);
+    }
+
+    document.addEventListener("submit", (e) => {
+      const input = e.target && e.target.querySelector ? e.target.querySelector('input[type="search"], input') : null;
+      const q = (input && input.value ? input.value : "").trim().toLowerCase();
+      if (["login", "account", "signin", "sign in", "otp"].includes(q)) {
+        e.preventDefault();
+        openLoginModal();
+      }
+    }, true);
+  } catch (err) {
+    setOtpStatus("Script error: " + (err && err.message ? err.message : err));
   }
-  document.addEventListener("submit", (e) => {
-    const input = e.target?.querySelector?.('input[type="search"], input[type="text"]');
-    const q = (input?.value || "").trim().toLowerCase();
-    if (["login", "account", "signin", "sign in", "otp"].includes(q)) { e.preventDefault(); openLoginModal(); }
-  }, true);
 })();
+</script>
+
 </script>
 
 <div style="display:flex;gap:10px;flex-wrap:wrap;margin:16px 0;">
