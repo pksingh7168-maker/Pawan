@@ -292,11 +292,13 @@ section[id] {
       <button type="submit">Search</button>
     </form>
 
-    <nav class="nav-actions">
-      <button type="button" class="btn btn-navy" data-go="suite#seller">Seller KYC &amp; Launch</button>
-      <button type="button" class="btn btn-navy" data-go="suite#admin">Admin Ops</button>
-      <button type="button" class="btn btn-primary" id="openCartBtn">Cart (<span id="cartCount">0</span>)</button>
-    </nav>
+              <nav class="nav-actions">
+            <button type="button" class="btn btn-navy" data-go="suite#seller">Seller KYC &amp; Launch</button>
+            <button type="button" class="btn btn-navy" data-go="suite#admin">Admin Ops</button>
+            <button type="button" class="btn btn-navy" id="bw-login-btn" onclick="window.openLoginModal ? window.openLoginModal() : (document.getElementById('bw-login-modal').style.display='flex')">Customer Sign-In</button>
+            <button type="button" class="btn btn-primary" id="openCartBtn">Cart (<span id="cartCount">0</span>)</button>
+          </nav>
+
   </header>
 
   <div class="subbar">
