@@ -894,27 +894,42 @@ section[id] {
     });
 
     document.getElementById("kycForm").addEventListener("submit", (e) => {
-      e.preventDefault();
-      const fd = new FormData(e.target);
-      const rawId = String(fd.get("aadhaarRaw") || "").replace(/\D/g, "");
-      const gstExempt = Boolean(fd.get("gstExempt"));
-      const gstin = String(fd.get("gstin") || "").trim().toUpperCase();
-      if (rawId.length !== 12) return showBanner("ID reference must be 12 digits.", "err");
-      if (!gstExempt && !GSTIN_REGEX.test(gstin)) return showBanner("Invalid GSTIN or tick GST Exempt.", "err");
-      state.sellers.push({
-        id: `seller_${Date.now().toString().slice(-4)}`,
-        legalName: fd.get("legalName"),
-        pan: String(fd.get("pan") || "").toUpperCase(),
-        idStatus: "[Verified & Redacted]",
-        gstin: gstExempt ? "" : gstin,
-        gstExempt,
-        stage: "Pending Admin"
-      });
-      saveState();
-      renderSellers();
-      e.target.reset();
-      showBanner("Seller KYC submitted (sensitive ID redacted and discarded).");
-    });
+  e.preventDefault();
+  const fd = new FormData(e.target);
+  const legalName = String(fd.get("legalName") || "").trim();
+  const pan = String(fd.get("pan") || "").trim().toUpperCase();
+  const rawId = String(fd.get("aadhaarRaw") || "").replace(/\D/g, "");
+  const gstExempt = Boolean(fd.get("gstExempt"));
+  const gstin = String(fd.get("gstin") || "").trim().toUpperCase();
+
+  if (!/^[A-Z]{5}[0-9]{4}[A-Z]$/.test(pan)) {
+    return showBanner("Enter a valid 10-character PAN.", "err");
+  }
+  if (state.sellers.some((s) => String(s.pan || "").trim().toUpperCase() === pan)) {
+    return showBanner("PAN already registered.", "err");
+  }
+  if (rawId.length !== 12) {
+    return showBanner("ID reference must be 12 digits.", "err");
+  }
+  if (!gstExempt && !GSTIN_REGEX.test(gstin)) {
+    return showBanner("Enter a valid GSTIN or mark GST Exempt.", "err");
+  }
+
+  state.sellers.push({
+    id: `seller_${Date.now().toString().slice(-4)}`,
+    legalName,
+    pan,
+    idStatus: "[Verified & Redacted]",
+    gstin: gstExempt ? "" : gstin,
+    gstExempt,
+    stage: "Pending Admin"
+  });
+
+  saveState();
+  renderSellers();
+  e.target.reset();
+  showBanner("Seller KYC submitted (sensitive ID redacted and stored locally).", "ok");
+});
 
     document.getElementById("launchForm").addEventListener("submit", (e) => {
       e.preventDefault();
