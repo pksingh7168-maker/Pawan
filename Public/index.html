@@ -791,6 +791,7 @@ section[id] {
           <td>
             ${l.status}
             ${l.status === "Pending Approval" ? `<button type="button" class="btn btn-sm" onclick="approveLaunch('${l.id}')">Approve</button>` : ""}
+           <button type="button" class="btn btn-sm" onclick="deleteLaunch('${l.id}')">Delete</button> 
           </td>
         </tr>
       `).join("") || `<tr><td colspan="6" class="muted">No launch submissions yet.</td></tr>`;
