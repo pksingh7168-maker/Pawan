@@ -941,23 +941,72 @@ section[id] {
   showBanner("Seller KYC submitted (sensitive ID redacted and stored locally).", "ok");
 });
 
-    document.getElementById("launchForm").addEventListener("submit", (e) => {
-      e.preventDefault();
-      const fd = new FormData(e.target);
-      state.launches.push({
-        id: `sku_launch_${Date.now().toString().slice(-4)}`,
-        sellerId: fd.get("sellerId"),
-        title: fd.get("title"),
-        category: fd.get("category"),
-        price: Number(fd.get("price")),
-        amazonRate: Number(fd.get("amazonRate")),
-        status: "Pending Approval"
-      });
-      saveState();
-      renderLaunches();
-      e.target.reset();
-      showBanner("Product submitted for launch approval.");
-    });
+    function compressImageFile(file, maxWidth = 600, quality = 0.75) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const scale = Math.min(1, maxWidth / img.width);
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.round(img.width * scale);
+        canvas.height = Math.round(img.height * scale);
+        canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+        resolve(canvas.toDataURL("image/jpeg", quality));
+      };
+      img.onerror = reject;
+      img.src = reader.result;
+    };
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
+
+document.getElementById("launchImageFile")?.addEventListener("change", async (e) => {
+  const file = e.target.files?.[0];
+  const preview = document.getElementById("launchImagePreview");
+  if (!file || !preview) return;
+  try {
+    const dataUrl = await compressImageFile(file);
+    preview.src = dataUrl;
+    preview.style.display = "block";
+  } catch {
+    showBanner("Could not preview selected image.", "err");
+  }
+});
+
+document.getElementById("launchForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const fd = new FormData(e.target);
+  const file = document.getElementById("launchImageFile")?.files?.[0];
+  const imageUrl = String(fd.get("imageUrl") || "").trim();
+
+  let image = imageUrl;
+  if (file) {
+    try {
+      image = await compressImageFile(file);
+    } catch {
+      return showBanner("Failed to process product image.", "err");
+    }
+  }
+
+  state.launches.push({
+    id: `sku_launch_${Date.now().toString().slice(-4)}`,
+    sellerId: fd.get("sellerId"),
+    title: fd.get("title"),
+    category: fd.get("category"),
+    price: Number(fd.get("price")),
+    amazonRate: Number(fd.get("amazonRate")),
+    image,
+    status: "Pending Approval"
+  });
+  saveState();
+  renderLaunches();
+  e.target.reset();
+  const preview = document.getElementById("launchImagePreview");
+  if (preview) { preview.src = ""; preview.style.display = "none"; }
+  showBanner("Product submitted for launch approval.");
+});
 
     document.getElementById("rtoForm").addEventListener("submit", (e) => {
       e.preventDefault();
