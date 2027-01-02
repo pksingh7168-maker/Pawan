@@ -657,18 +657,22 @@ section[id] {
       }
 
       grid.innerHTML = items.map((item) => `
-        <article class="card">
-          <div>
-            <span class="badge">${item.category}</span>
-            <h3 style="margin:8px 0 4px;">${item.title}</h3>
-            <div class="muted">Referral floor: ${referralRate(item.amazonRate).toFixed(2)}%</div>
-          </div>
-          <div style="display:flex;justify-content:space-between;align-items:center;">
-            <span class="price">₹${Number(item.price).toLocaleString("en-IN")}</span>
-            <button type="button" class="btn btn-primary btn-sm" onclick="addToCart('${item.id}')">Add to Cart</button>
-          </div>
-        </article>
-      `).join("");
+  <article class="card">
+    ${item.image
+      ? `<img src="${item.image}" alt="${item.title}" loading="lazy" style="width:100%;height:160px;object-fit:cover;border-radius:6px;margin-bottom:8px;" />`
+      : `<div style="width:100%;height:110px;background:#f3f4f6;border-radius:6px;margin-bottom:8px;display:flex;align-items:center;justify-content:center;color:#6b7280;font-size:12px;">No Image</div>`}
+    <div>
+      <span class="badge">${item.category}</span>
+      <h3 style="margin:8px 0 4px;">${item.title}</h3>
+      <div class="muted">Referral floor: ${referralRate(item.amazonRate).toFixed(2)}%</div>
+    </div>
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+      <span class="price">₹${Number(item.price).toLocaleString("en-IN")}</span>
+      <button type="button" class="btn btn-primary btn-sm" onclick="addToCart('${item.id}')">Add to Cart</button>
+    </div>
+  </article>
+`).join("");
+
     }
 
     window.resetCatalogFilters = () => {
