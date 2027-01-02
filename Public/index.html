@@ -809,7 +809,14 @@ section[id] {
       renderCatalog();
       showBanner(`Launched "${l.title}" to storefront.`);
     };
-
+window.deleteLaunch = (id) => {
+  state.launches = state.launches.filter((x) => x.id !== id);
+  saveState();
+  renderLaunches();
+  renderCatalog();
+  showBanner("Product removed.", "ok");
+};
+    
     function renderAdmin() {
       document.getElementById("rtoList").textContent = `Paused PINs: ${state.rtoPausedPins.join(", ") || "None"}`;
       document.getElementById("escrowBody").innerHTML = state.escrow.map((e) => `
@@ -891,7 +898,8 @@ section[id] {
 
     document.getElementById("grievanceForm").addEventListener("submit", (e) => {
       e.preventDefault();
-      const fd = new FormData(e.target);
+      <button type="button" class="btn btn-sm" onclick="deleteLaunch('${l.id}')">Delete</button>
+     const fd = new FormData(e.target);
       state.grievances.unshift({
         id: `GRV-${Date.now().toString().slice(-4)}`,
         orderId: fd.get("orderId"),
