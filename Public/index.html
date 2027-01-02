@@ -899,7 +899,6 @@ window.deleteLaunch = (id) => {
 
     document.getElementById("grievanceForm").addEventListener("submit", (e) => {
       e.preventDefault();
-      <button type="button" class="btn btn-sm" onclick="deleteLaunch('${l.id}')">Delete</button>
      const fd = new FormData(e.target);
       state.grievances.unshift({
         id: `GRV-${Date.now().toString().slice(-4)}`,
